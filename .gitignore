@@ -7,3 +7,4 @@ data/chroma/
 data/chroma_eval_*/
 .env
 .streamlit/secrets.toml
+eval/results/progress.jsonl

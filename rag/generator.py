@@ -34,6 +34,10 @@ def build_prompt(candidates, question):
     return PROMPT.format(context=format_context(candidates), question=question)
 
 
+class DailyQuotaExceeded(RuntimeError):
+    """Raised when the free-tier daily request quota for a model is used up."""
+
+
 class GeminiGenerator:
     def __init__(self, api_key=None, models=None):
         from google import genai
@@ -85,6 +89,10 @@ class GeminiGenerator:
                         if code == 400 and ("thinking" in msg or "budget" in msg or "level" in msg):
                             break                                   # thinking setting unsupported: next mode
                         if code == 429:
+                            if "per day" in msg or "perday" in msg:
+                                raise DailyQuotaExceeded(
+                                    f"Daily free-tier quota used up for {model}. It resets at midnight Pacific time "
+                                    f"(09:00 in Nigeria).") from e
                             time.sleep(15 * (attempt + 1))
                             continue
                         raise

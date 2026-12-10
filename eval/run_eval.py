@@ -16,7 +16,7 @@ import time
 import numpy as np
 
 from rag import config
-from rag.generator import get_generator
+from rag.generator import get_generator, GeminiGenerator, DailyQuotaExceeded
 from rag.pipeline import answer
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -69,9 +69,38 @@ def run(repeats=1, sleep=4.0, limit=0, progress=None, extra_out=None):
     if limit:
         bench = bench[:limit]
     gen = get_generator()
+    judge_gen = GeminiGenerator(models=config.JUDGE_MODELS)
     os.makedirs(RESULTS, exist_ok=True)
+    ckpt = os.path.join(RESULTS, "progress.jsonl")
+    done = {}
+    if os.path.exists(ckpt):
+        for line in open(ckpt, encoding="utf-8"):
+            r = json.loads(line)
+            done[r["id"]] = r
+        print(f"Resuming: {len(done)} questions already done (delete eval/results/progress.jsonl to start over)")
     rows = []
     for i, q in enumerate(bench, 1):
+        if q["id"] in done:
+            rows.append(done[q["id"]])
+            continue
+        try:
+            row = _run_one(q, gen, judge_gen, repeats, sleep)
+        except DailyQuotaExceeded as e:
+            print(f"\nSTOPPED at question {i}/{len(bench)}: {e}")
+            print(f"{len(rows)} results are saved. Run the same command again later to continue.")
+            return None
+        with open(ckpt, "a", encoding="utf-8") as fh:
+            fh.write(json.dumps(row) + "\n")
+        rows.append(row)
+        if progress:
+            progress(i, len(bench), row)
+        print(f"[{i}/{len(bench)}] {q['id']:<6} acc={row['accuracy']} ground={row['grounding']} "
+              f"abst={row['abstained']} t={row['t_total']:.2f}s")
+    return _finish(rows, gen, judge_gen, repeats, extra_out)
+
+
+def _run_one(q, gen, judge_gen, repeats, sleep):
+    if True:
         lat = []
         resp = None
         for _ in range(repeats):
@@ -90,16 +119,14 @@ def run(repeats=1, sleep=4.0, limit=0, progress=None, extra_out=None):
             row.update({"accuracy": 0.0, "grounding": None, "claims_total": 0, "claims_supported": 0,
                         "judge_reason": "system abstained on an answerable question"})
         else:
-            j = judge(gen, q, resp)
+            j = judge(judge_gen, q, resp)
             time.sleep(sleep)
             row.update(j)
             row["grounding"] = j["claims_supported"] / j["claims_total"] if j["claims_total"] else None
-        rows.append(row)
-        if progress:
-            progress(i, len(bench), row)
-        print(f"[{i}/{len(bench)}] {q['id']:<6} acc={row['accuracy']} ground={row['grounding']} "
-              f"abst={row['abstained']} t={row['t_total']:.2f}s")
+        return row
 
+
+def _finish(rows, gen, judge_gen, repeats, extra_out):
     ans = [r for r in rows if r["type"] != "out_of_scope"]
     oos = [r for r in rows if r["type"] == "out_of_scope"]
     grounded = [r for r in ans if r["grounding"] is not None]
@@ -112,6 +139,7 @@ def run(repeats=1, sleep=4.0, limit=0, progress=None, extra_out=None):
                              if any(r["type"] == t and r["accuracy"] is not None for r in ans)},
         "judge_failures": sum(1 for r in ans if r["accuracy"] is None),
         "thinking_mode": getattr(gen, "thinking_mode", None),
+        "judge_model": getattr(judge_gen, "active_model", None),
         "grounding": (sum(r["claims_supported"] for r in grounded) / max(1, sum(r["claims_total"] for r in grounded))),
         "abstention_accuracy": float(np.mean([r["abstained"] for r in oos])) if oos else None,
         "false_abstentions": sum(1 for r in ans if r["abstained"]),
