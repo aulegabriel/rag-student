@@ -1,0 +1,131 @@
+"""Full technical evaluation (Section 3.7): answer accuracy, source grounding, abstention and response time.
+Requires GEMINI_API_KEY. Answers are judged against the reference answers by an LLM judge (Gemini at
+temperature 0); every judgement is saved to CSV so it can be checked by a human.
+
+    python -m eval.run_eval                 # all 55 questions, once
+    python -m eval.run_eval --repeats 3     # repeat each question 3 times for latency statistics
+"""
+import argparse
+import csv
+import json
+import os
+import re
+import statistics
+import time
+
+import numpy as np
+
+from rag import config
+from rag.generator import get_generator
+from rag.pipeline import answer
+
+HERE = os.path.dirname(os.path.abspath(__file__))
+RESULTS = os.path.join(HERE, "results")
+
+JUDGE_PROMPT = """You are grading an answer produced by a study assistant.
+
+QUESTION: {question}
+
+REFERENCE ANSWER (from the course notes): {reference}
+
+RETRIEVED COURSE PASSAGES given to the assistant:
+{passages}
+
+ASSISTANT ANSWER:
+{answer}
+
+Grade two things and reply with JSON only, no other text:
+1. "accuracy": 1 if the answer is factually correct and covers the main points of the reference answer,
+   0.5 if it is partly correct or incomplete, 0 if it is wrong or does not answer.
+2. "claims_total": the number of distinct factual claims in the assistant answer.
+   "claims_supported": how many of those claims are directly supported by the retrieved passages.
+Return: {{"accuracy": <0|0.5|1>, "claims_total": <int>, "claims_supported": <int>, "reason": "<one sentence>"}}"""
+
+
+def judge(gen, q, resp):
+    passages = "\n\n".join(f"[{p['metadata']['source_file']} p.{p['metadata']['page_number']}] {p['text']}"
+                           for p in resp.passages) or "(none)"
+    prompt = JUDGE_PROMPT.format(question=q["question"], reference=q["reference_answer"], passages=passages,
+                                 answer=resp.answer)
+    raw = gen.generate(prompt, temperature=0.0)
+    m = re.search(r"\{.*\}", raw, re.S)
+    data = json.loads(m.group(0)) if m else {}
+    return {"accuracy": float(data.get("accuracy", 0)), "claims_total": int(data.get("claims_total", 0)),
+            "claims_supported": int(data.get("claims_supported", 0)), "judge_reason": data.get("reason", raw[:200])}
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--repeats", type=int, default=1)
+    ap.add_argument("--sleep", type=float, default=4.0, help="pause between API calls (free-tier rate limits)")
+    ap.add_argument("--limit", type=int, default=0)
+    a = ap.parse_args()
+
+    bench = json.load(open(os.path.join(HERE, "benchmark.json")))
+    if a.limit:
+        bench = bench[:a.limit]
+    gen = get_generator()
+    os.makedirs(RESULTS, exist_ok=True)
+    rows = []
+    for i, q in enumerate(bench, 1):
+        lat = []
+        resp = None
+        for _ in range(a.repeats):
+            resp = answer(q["question"], generator=gen)
+            lat.append((resp.t_retrieval, resp.t_generation, resp.t_total))
+            time.sleep(a.sleep)
+        row = {"id": q["id"], "type": q["type"], "question": q["question"], "answer": resp.answer,
+               "abstained": resp.abstained, "sources": "; ".join(f"{s['document']} p.{s['page']}" for s in resp.sources),
+               "t_retrieval": statistics.mean(x[0] for x in lat), "t_generation": statistics.mean(x[1] for x in lat),
+               "t_total": statistics.mean(x[2] for x in lat), "model": resp.model}
+        if q["type"] == "out_of_scope":
+            row.update({"accuracy": 1.0 if resp.abstained else 0.0, "grounding": None, "claims_total": 0,
+                        "claims_supported": 0, "judge_reason": "abstention check"})
+        elif resp.abstained:
+            row.update({"accuracy": 0.0, "grounding": None, "claims_total": 0, "claims_supported": 0,
+                        "judge_reason": "system abstained on an answerable question"})
+        else:
+            j = judge(gen, q, resp)
+            time.sleep(a.sleep)
+            row.update(j)
+            row["grounding"] = j["claims_supported"] / j["claims_total"] if j["claims_total"] else None
+        rows.append(row)
+        print(f"[{i}/{len(bench)}] {q['id']:<6} acc={row['accuracy']} ground={row['grounding']} "
+              f"abst={row['abstained']} t={row['t_total']:.2f}s")
+
+    ans = [r for r in rows if r["type"] != "out_of_scope"]
+    oos = [r for r in rows if r["type"] == "out_of_scope"]
+    grounded = [r for r in ans if r["grounding"] is not None]
+    gen_rows = [r for r in rows if r["t_generation"] > 0]
+    summary = {
+        "n": len(rows), "model": next((r["model"] for r in rows if r["model"]), ""),
+        "answer_accuracy": float(np.mean([r["accuracy"] for r in ans])) if ans else None,
+        "accuracy_by_type": {t: float(np.mean([r["accuracy"] for r in ans if r["type"] == t]))
+                             for t in ["factual", "conceptual", "synthesis"] if any(r["type"] == t for r in ans)},
+        "grounding": (sum(r["claims_supported"] for r in grounded) / max(1, sum(r["claims_total"] for r in grounded))),
+        "abstention_accuracy": float(np.mean([r["abstained"] for r in oos])) if oos else None,
+        "false_abstentions": sum(1 for r in ans if r["abstained"]),
+        "latency_retrieval_mean": statistics.mean(r["t_retrieval"] for r in rows),
+        "latency_generation_mean": statistics.mean(r["t_generation"] for r in gen_rows) if gen_rows else 0,
+        "latency_total_mean": statistics.mean(r["t_total"] for r in gen_rows) if gen_rows else 0,
+        "latency_total_median": statistics.median(r["t_total"] for r in gen_rows) if gen_rows else 0,
+        "latency_total_p95": float(np.percentile([r["t_total"] for r in gen_rows], 95)) if gen_rows else 0,
+        "latency_abstain_mean": statistics.mean(r["t_total"] for r in rows if r["t_generation"] == 0)
+        if any(r["t_generation"] == 0 for r in rows) else 0,
+        "repeats": a.repeats,
+        "settings": {"chunk_size": config.CHUNK_SIZE, "overlap": config.CHUNK_OVERLAP, "top_k": config.TOP_K,
+                     "threshold": config.SIM_THRESHOLD, "temperature": config.TEMPERATURE},
+    }
+    out = {"summary": summary, "per_question": rows}
+    with open(os.path.join(RESULTS, "generation_results.json"), "w") as fh:
+        json.dump(out, fh, indent=2)
+    with open(os.path.join(RESULTS, "generation_results.csv"), "w", newline="") as fh:
+        w = csv.DictWriter(fh, fieldnames=list(rows[0].keys()))
+        w.writeheader()
+        w.writerows(rows)
+    print(json.dumps(summary, indent=2))
+    print("Saved eval/results/generation_results.json and .csv")
+
+
+if __name__ == "__main__":
+    main()

@@ -1,0 +1,5 @@
+{"note": "Retrieval results with the full-precision (fp32) all-MiniLM-L6-v2 model, k=4, before switching to the int8 model used in deployment.",
+ "128": {"overlap": 20, "context_precision": 0.418, "mrr": 0.797, "hit_rate": 0.935},
+ "250": {"overlap": 40, "context_precision": 0.348, "mrr": 0.697, "hit_rate": 0.913},
+ "500": {"overlap": 80, "context_precision": 0.223, "mrr": 0.685, "hit_rate": 0.761},
+ "embedding_agreement": {"mean_cosine_fp32_vs_int8_per_channel": 0.9933, "min": 0.9888}}

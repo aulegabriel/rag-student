@@ -1,0 +1,562 @@
+[
+  {
+    "id": "tp01",
+    "type": "factual",
+    "question": "What is a variable in Python?",
+    "document": "Think Python 2e.pdf",
+    "relevant_pages": [
+      31,
+      36
+    ],
+    "reference_answer": "A variable is a name that refers to a value; an assignment statement creates a new variable and gives it a value."
+  },
+  {
+    "id": "tp02",
+    "type": "factual",
+    "question": "What are the three kinds of errors that can occur in a program?",
+    "document": "Think Python 2e.pdf",
+    "relevant_pages": [
+      35,
+      215
+    ],
+    "reference_answer": "Syntax errors (problems with the structure of the program), runtime errors (exceptions that occur while the program is running) and semantic errors (the program runs but does not do what the programmer intended)."
+  },
+  {
+    "id": "tp03",
+    "type": "factual",
+    "question": "What is a function in Python?",
+    "document": "Think Python 2e.pdf",
+    "relevant_pages": [
+      39,
+      47
+    ],
+    "reference_answer": "A function is a named sequence of statements that performs a computation; you define it with a name and statements and later call it by name."
+  },
+  {
+    "id": "tp04",
+    "type": "factual",
+    "question": "What is a local variable?",
+    "document": "Think Python 2e.pdf",
+    "relevant_pages": [
+      44,
+      48
+    ],
+    "reference_answer": "A local variable is a variable created inside a function; it exists only inside that function and is destroyed when the function ends."
+  },
+  {
+    "id": "tp05",
+    "type": "conceptual",
+    "question": "What is the difference between an argument and a parameter?",
+    "document": "Think Python 2e.pdf",
+    "relevant_pages": [
+      43,
+      48
+    ],
+    "reference_answer": "Arguments are the values passed to a function when it is called; inside the function the arguments are assigned to variables called parameters."
+  },
+  {
+    "id": "tp06",
+    "type": "factual",
+    "question": "What are keyword arguments?",
+    "document": "Think Python 2e.pdf",
+    "relevant_pages": [
+      55,
+      58
+    ],
+    "reference_answer": "Keyword arguments are arguments that include the parameter name as a keyword, e.g. polygon(bob, n=7, length=70), which makes the call more readable."
+  },
+  {
+    "id": "tp07",
+    "type": "conceptual",
+    "question": "What happens when a recursive function never reaches a base case?",
+    "document": "Think Python 2e.pdf",
+    "relevant_pages": [
+      66,
+      69
+    ],
+    "reference_answer": "It keeps making recursive calls (infinite recursion); in practice Python stops it with a runtime error when the maximum recursion depth is reached."
+  },
+  {
+    "id": "tp08",
+    "type": "conceptual",
+    "question": "How does a while loop work?",
+    "document": "Think Python 2e.pdf",
+    "relevant_pages": [
+      87
+    ],
+    "reference_answer": "Python evaluates the condition; if it is false it exits the loop, if it is true it runs the body and goes back to test the condition again. The body must change a variable so the loop eventually ends."
+  },
+  {
+    "id": "tp09",
+    "type": "conceptual",
+    "question": "Why can you not change a character in a string using the bracket operator?",
+    "document": "Think Python 2e.pdf",
+    "relevant_pages": [
+      96
+    ],
+    "reference_answer": "Strings are immutable, so you cannot change an existing string; assigning to an index raises a TypeError. The best you can do is create a new string that is a variation of the original."
+  },
+  {
+    "id": "tp10",
+    "type": "factual",
+    "question": "Are Python lists mutable?",
+    "document": "Think Python 2e.pdf",
+    "relevant_pages": [
+      112
+    ],
+    "reference_answer": "Yes. Unlike strings, lists are mutable: when the bracket operator appears on the left side of an assignment it identifies the element of the list that will be assigned."
+  },
+  {
+    "id": "tp11",
+    "type": "factual",
+    "question": "What is a dictionary in Python?",
+    "document": "Think Python 2e.pdf",
+    "relevant_pages": [
+      125,
+      134
+    ],
+    "reference_answer": "A dictionary is a mapping from keys to values; like a list but the indices (keys) can be almost any type. Each key is associated with a value, forming a key-value pair."
+  },
+  {
+    "id": "tp12",
+    "type": "conceptual",
+    "question": "What is a tuple and how is it different from a list?",
+    "document": "Think Python 2e.pdf",
+    "relevant_pages": [
+      137
+    ],
+    "reference_answer": "A tuple is a sequence of values indexed by integers, like a list, but tuples are immutable."
+  },
+  {
+    "id": "tp13",
+    "type": "conceptual",
+    "question": "What does the init method do in a class?",
+    "document": "Think Python 2e.pdf",
+    "relevant_pages": [
+      186
+    ],
+    "reference_answer": "The init method (__init__) is a special method invoked when an object is instantiated; it initializes the object's attributes."
+  },
+  {
+    "id": "tp14",
+    "type": "factual",
+    "question": "What is inheritance in object-oriented programming?",
+    "document": "Think Python 2e.pdf",
+    "relevant_pages": [
+      193,
+      198
+    ],
+    "reference_answer": "Inheritance is the ability to define a new class (child) that is a modified version of an existing class (parent); the child inherits the parent's methods."
+  },
+  {
+    "id": "tp15",
+    "type": "factual",
+    "question": "What is a list comprehension?",
+    "document": "Think Python 2e.pdf",
+    "relevant_pages": [
+      207,
+      213
+    ],
+    "reference_answer": "A list comprehension is an expression with a for loop in square brackets that yields a new list, e.g. [s for s in t if s.isupper()]."
+  },
+  {
+    "id": "tp16",
+    "type": "factual",
+    "question": "What does flow of execution mean?",
+    "document": "Think Python 2e.pdf",
+    "relevant_pages": [
+      43,
+      48
+    ],
+    "reference_answer": "The flow of execution is the order in which statements run; execution starts at the first statement and runs one statement at a time from top to bottom, with function calls acting as detours."
+  },
+  {
+    "id": "tp17",
+    "type": "conceptual",
+    "question": "How can you handle an exception in Python so the program does not crash?",
+    "document": "Think Python 2e.pdf",
+    "relevant_pages": [
+      162
+    ],
+    "reference_answer": "Use a try statement: Python runs the statements in the try clause and, if an exception occurs, jumps to the except clause instead of crashing. Handling an exception this way is called catching it."
+  },
+  {
+    "id": "tp18",
+    "type": "factual",
+    "question": "What is the purpose of the pickle module?",
+    "document": "Think Python 2e.pdf",
+    "relevant_pages": [
+      164
+    ],
+    "reference_answer": "The pickle module translates almost any type of object into a string (bytes) suitable for storage in a file or database, and translates it back into objects."
+  },
+  {
+    "id": "ts01",
+    "type": "factual",
+    "question": "What is the mean of a sample?",
+    "document": "Think Stats 2e.pdf",
+    "relevant_pages": [
+      45
+    ],
+    "reference_answer": "The mean is a summary statistic describing the central tendency; it is the sum of the values divided by the number of values."
+  },
+  {
+    "id": "ts02",
+    "type": "conceptual",
+    "question": "What does variance measure?",
+    "document": "Think Stats 2e.pdf",
+    "relevant_pages": [
+      46,
+      50
+    ],
+    "reference_answer": "Variance describes the variability or spread of a distribution; it is the mean squared deviation from the mean."
+  },
+  {
+    "id": "ts03",
+    "type": "factual",
+    "question": "What is the standard deviation?",
+    "document": "Think Stats 2e.pdf",
+    "relevant_pages": [
+      46,
+      50
+    ],
+    "reference_answer": "The standard deviation is the square root of the variance and is used as a measure of spread."
+  },
+  {
+    "id": "ts04",
+    "type": "factual",
+    "question": "What is a probability mass function?",
+    "document": "Think Stats 2e.pdf",
+    "relevant_pages": [
+      51,
+      63
+    ],
+    "reference_answer": "A PMF is a representation of a distribution as a function that maps from values to probabilities."
+  },
+  {
+    "id": "ts05",
+    "type": "factual",
+    "question": "What is a percentile rank?",
+    "document": "Think Stats 2e.pdf",
+    "relevant_pages": [
+      66
+    ],
+    "reference_answer": "The percentile rank of a value is the percentage of values in the distribution that are less than or equal to it."
+  },
+  {
+    "id": "ts06",
+    "type": "conceptual",
+    "question": "What is a cumulative distribution function (CDF)?",
+    "document": "Think Stats 2e.pdf",
+    "relevant_pages": [
+      68,
+      75
+    ],
+    "reference_answer": "The CDF is the function that maps from a value to its percentile rank (expressed as a probability between 0 and 1)."
+  },
+  {
+    "id": "ts07",
+    "type": "factual",
+    "question": "What is an effect size?",
+    "document": "Think Stats 2e.pdf",
+    "relevant_pages": [
+      47,
+      50
+    ],
+    "reference_answer": "An effect size is a summary statistic intended to quantify the size of an effect, such as the difference between groups (e.g. difference in means or Cohen's d)."
+  },
+  {
+    "id": "ts08",
+    "type": "conceptual",
+    "question": "When do exponential distributions come up in the real world?",
+    "document": "Think Stats 2e.pdf",
+    "relevant_pages": [
+      78
+    ],
+    "reference_answer": "When we look at a series of events and measure the times between them (interarrival times); if events are equally likely to occur at any time, the interarrival times tend to be exponential."
+  },
+  {
+    "id": "ts09",
+    "type": "factual",
+    "question": "Who is the Pareto distribution named after and what did he use it for?",
+    "document": "Think Stats 2e.pdf",
+    "relevant_pages": [
+      87
+    ],
+    "reference_answer": "It is named after the economist Vilfredo Pareto, who used it to describe the distribution of wealth."
+  },
+  {
+    "id": "ts10",
+    "type": "factual",
+    "question": "What is kernel density estimation?",
+    "document": "Think Stats 2e.pdf",
+    "relevant_pages": [
+      97,
+      109
+    ],
+    "reference_answer": "Kernel density estimation (KDE) is an algorithm that takes a sample and finds an appropriately smooth PDF that fits the data."
+  },
+  {
+    "id": "ts11",
+    "type": "factual",
+    "question": "What is covariance?",
+    "document": "Think Stats 2e.pdf",
+    "relevant_pages": [
+      117
+    ],
+    "reference_answer": "Covariance is a measure of the tendency of two variables to vary together; it is the mean of the products of their deviations from their means."
+  },
+  {
+    "id": "ts12",
+    "type": "conceptual",
+    "question": "Why is Pearson's correlation preferred to covariance as a summary statistic?",
+    "document": "Think Stats 2e.pdf",
+    "relevant_pages": [
+      118
+    ],
+    "reference_answer": "Covariance is hard to interpret because its units are the product of the units of the two variables; Pearson's correlation divides by the standard deviations, so it is dimensionless and lies between -1 and +1."
+  },
+  {
+    "id": "ts13",
+    "type": "conceptual",
+    "question": "When should Spearman's rank correlation be used instead of Pearson's correlation?",
+    "document": "Think Stats 2e.pdf",
+    "relevant_pages": [
+      121
+    ],
+    "reference_answer": "When the relationship is not linear or the variables are not roughly normal or there are outliers; Spearman's correlation uses ranks, so it is robust to outliers and skewed distributions."
+  },
+  {
+    "id": "ts14",
+    "type": "factual",
+    "question": "What is a p-value?",
+    "document": "Think Stats 2e.pdf",
+    "relevant_pages": [
+      138,
+      154
+    ],
+    "reference_answer": "The p-value is the probability of seeing an effect as big as the apparent effect if the null hypothesis is true."
+  },
+  {
+    "id": "ts15",
+    "type": "factual",
+    "question": "What is the null hypothesis?",
+    "document": "Think Stats 2e.pdf",
+    "relevant_pages": [
+      138,
+      154
+    ],
+    "reference_answer": "The null hypothesis is a model of the system based on the assumption that the apparent effect is not real (e.g. no difference between groups)."
+  },
+  {
+    "id": "ts16",
+    "type": "conceptual",
+    "question": "What is the difference between standard error and standard deviation?",
+    "document": "Think Stats 2e.pdf",
+    "relevant_pages": [
+      132
+    ],
+    "reference_answer": "Standard deviation describes variability in a measured quantity; standard error describes variability in an estimate (how far the estimate is expected to be off on average)."
+  },
+  {
+    "id": "ts17",
+    "type": "factual",
+    "question": "What is sampling bias?",
+    "document": "Think Stats 2e.pdf",
+    "relevant_pages": [
+      133,
+      136
+    ],
+    "reference_answer": "Sampling bias is error in an estimate caused by a sampling process that is not representative of the population (e.g. self-selection)."
+  },
+  {
+    "id": "ts18",
+    "type": "conceptual",
+    "question": "What does the central limit theorem say?",
+    "document": "Think Stats 2e.pdf",
+    "relevant_pages": [
+      242
+    ],
+    "reference_answer": "If we add up values drawn from a distribution with finite mean and variance, the distribution of the sum converges to normal as the number of values increases (with caveats: independence, same distribution, finite mean and variance)."
+  },
+  {
+    "id": "ts19",
+    "type": "conceptual",
+    "question": "What is logistic regression used for?",
+    "document": "Think Stats 2e.pdf",
+    "relevant_pages": [
+      184,
+      185
+    ],
+    "reference_answer": "Logistic regression is used when the dependent variable is boolean; it models the log odds of an outcome as a linear function of the explanatory variables."
+  },
+  {
+    "id": "ts20",
+    "type": "factual",
+    "question": "What is a survival curve?",
+    "document": "Think Stats 2e.pdf",
+    "relevant_pages": [
+      215
+    ],
+    "reference_answer": "A survival curve S(t) maps from a duration t to the probability of surviving longer than t; it is 1 minus the CDF."
+  },
+  {
+    "id": "ts21",
+    "type": "factual",
+    "question": "What is oversampling in a survey?",
+    "document": "Think Stats 2e.pdf",
+    "relevant_pages": [
+      36,
+      168
+    ],
+    "reference_answer": "Oversampling is deliberately increasing the representation of a sub-population to avoid errors due to small sample sizes; it requires sampling weights to correct estimates."
+  },
+  {
+    "id": "ts22",
+    "type": "conceptual",
+    "question": "What is an exponentially-weighted moving average and what are its advantages?",
+    "document": "Think Stats 2e.pdf",
+    "relevant_pages": [
+      201
+    ],
+    "reference_answer": "EWMA computes a weighted average where the most recent value has the highest weight and older weights drop off exponentially; it handles missing values better and gives more weight to recent data."
+  },
+  {
+    "id": "sy01",
+    "type": "synthesis",
+    "question": "How do lists, tuples and dictionaries differ in Python?",
+    "document": "Think Python 2e.pdf",
+    "relevant_pages": [
+      112,
+      125,
+      137
+    ],
+    "reference_answer": "Lists are mutable sequences indexed by integers; tuples are like lists but immutable; dictionaries are mappings from keys (almost any type) to values."
+  },
+  {
+    "id": "sy02",
+    "type": "synthesis",
+    "question": "Compare Pearson's correlation and Spearman's rank correlation.",
+    "document": "Think Stats 2e.pdf",
+    "relevant_pages": [
+      118,
+      121
+    ],
+    "reference_answer": "Pearson's correlation is covariance standardised by the standard deviations; it works well for linear relationships and roughly normal variables. Spearman's correlation is computed on ranks, so it is robust to outliers and skew."
+  },
+  {
+    "id": "sy03",
+    "type": "synthesis",
+    "question": "How are the PMF and the CDF of a distribution related?",
+    "document": "Think Stats 2e.pdf",
+    "relevant_pages": [
+      63,
+      68
+    ],
+    "reference_answer": "The PMF maps each value to its probability; the CDF maps a value to the cumulative probability of values less than or equal to it, i.e. the CDF is the cumulative sum of the PMF."
+  },
+  {
+    "id": "sy04",
+    "type": "synthesis",
+    "question": "Explain the steps of classical hypothesis testing.",
+    "document": "Think Stats 2e.pdf",
+    "relevant_pages": [
+      138
+    ],
+    "reference_answer": "Choose a test statistic to quantify the apparent effect, define a null hypothesis (model where the effect is not real), compute the p-value (probability of the effect under the null), and interpret it (e.g. significant if below 5%)."
+  },
+  {
+    "id": "sy05",
+    "type": "synthesis",
+    "question": "What are semantic errors and how can you debug them?",
+    "document": "Think Python 2e.pdf",
+    "relevant_pages": [
+      36,
+      220
+    ],
+    "reference_answer": "A semantic error makes the program do something other than intended without an error message; debug by working backwards from the output, adding print statements, simplifying and testing small parts of the program."
+  },
+  {
+    "id": "sy06",
+    "type": "synthesis",
+    "question": "How are variance and standard deviation related, and why is standard deviation easier to interpret?",
+    "document": "Think Stats 2e.pdf",
+    "relevant_pages": [
+      46,
+      47
+    ],
+    "reference_answer": "Standard deviation is the square root of variance. Variance is in squared units (e.g. square weeks), so it is hard to interpret; standard deviation is in the same units as the data."
+  },
+  {
+    "id": "oos01",
+    "type": "out_of_scope",
+    "question": "What is the capital of Nigeria?",
+    "document": null,
+    "relevant_pages": [],
+    "reference_answer": "ABSTAIN"
+  },
+  {
+    "id": "oos02",
+    "type": "out_of_scope",
+    "question": "Explain how photosynthesis works in plants.",
+    "document": null,
+    "relevant_pages": [],
+    "reference_answer": "ABSTAIN"
+  },
+  {
+    "id": "oos03",
+    "type": "out_of_scope",
+    "question": "Who won the 2018 FIFA World Cup?",
+    "document": null,
+    "relevant_pages": [],
+    "reference_answer": "ABSTAIN"
+  },
+  {
+    "id": "oos04",
+    "type": "out_of_scope",
+    "question": "How do I configure OSPF routing on a Cisco router?",
+    "document": null,
+    "relevant_pages": [],
+    "reference_answer": "ABSTAIN"
+  },
+  {
+    "id": "oos05",
+    "type": "out_of_scope",
+    "question": "What are the symptoms of malaria?",
+    "document": null,
+    "relevant_pages": [],
+    "reference_answer": "ABSTAIN"
+  },
+  {
+    "id": "oos06",
+    "type": "out_of_scope",
+    "question": "What were the main causes of the French Revolution?",
+    "document": null,
+    "relevant_pages": [],
+    "reference_answer": "ABSTAIN"
+  },
+  {
+    "id": "oos07",
+    "type": "out_of_scope",
+    "question": "What is the chemical formula of sulfuric acid?",
+    "document": null,
+    "relevant_pages": [],
+    "reference_answer": "ABSTAIN"
+  },
+  {
+    "id": "oos08",
+    "type": "out_of_scope",
+    "question": "How do I write a JOIN query in MySQL?",
+    "document": null,
+    "relevant_pages": [],
+    "reference_answer": "ABSTAIN"
+  },
+  {
+    "id": "oos09",
+    "type": "out_of_scope",
+    "question": "How does garbage collection work in Java?",
+    "document": null,
+    "relevant_pages": [],
+    "reference_answer": "ABSTAIN"
+  }
+]

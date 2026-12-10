@@ -1,0 +1,16 @@
+services:
+  - type: web
+    name: rag-study-assistant
+    runtime: python
+    plan: free
+    buildCommand: pip install -r requirements.txt && python scripts/download_model.py && python scripts/build_index.py
+    startCommand: streamlit run Study_Assistant.py --server.port $PORT --server.address 0.0.0.0
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.11.9
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: ADMIN_PASSWORD
+        generateValue: true
+      - key: ORT_THREADS
+        value: "1"
