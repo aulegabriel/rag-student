@@ -103,8 +103,8 @@ class GeminiGenerator:
                         msg = str(e).lower()
                         if code == 404 or "not found" in msg:
                             break                                   # model unavailable: next model
-                        if code == 400 and ("thinking" in msg or "budget" in msg or "level" in msg):
-                            break                                   # thinking setting unsupported: next mode
+                        if code == 400 and mode != "default":
+                            break                                   # setting rejected (often thinking): next mode
                         if code == 429:
                             if "per day" in msg or "perday" in msg:
                                 exhausted.append(model)
