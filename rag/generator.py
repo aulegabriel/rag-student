@@ -45,9 +45,23 @@ class GeminiGenerator:
         if not key:
             raise RuntimeError("GEMINI_API_KEY is not set.")
         self.client = genai.Client(api_key=key)
-        self.models = models or config.GEMINI_MODELS
+        self.models = self._resolve(models or config.GEMINI_MODELS)
         self.active_model = None
         self.thinking_mode = None
+
+    def _resolve(self, requested):
+        """Replace names this key cannot use with the closest available model (keeps the order, drops duplicates)."""
+        try:
+            from .models import list_generate_models, best_match
+            available = list_generate_models(self.client)
+        except Exception:  # noqa: BLE001 - listing is best effort; fall back to the names as given
+            return list(requested)
+        out = []
+        for name in requested:
+            m = best_match(name, available)
+            if m and m not in out:
+                out.append(m)
+        return out or list(requested)
 
     def _config(self, temperature, max_tokens, thinking):
         from google.genai import types
