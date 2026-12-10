@@ -65,6 +65,9 @@ class GeminiGenerator:
         count against the output limit and can leave the visible answer empty."""
         from google.genai import errors
         candidates = [self.active_model] if self.active_model else list(self.models)
+        if self.active_model:
+            candidates += [m for m in self.models if m != self.active_model]
+        exhausted = []
         thinking_modes = [self.thinking_mode] if getattr(self, "thinking_mode", None) else ["off", "low", "default"]
         last_err = None
         for model in candidates:
@@ -90,9 +93,10 @@ class GeminiGenerator:
                             break                                   # thinking setting unsupported: next mode
                         if code == 429:
                             if "per day" in msg or "perday" in msg:
-                                raise DailyQuotaExceeded(
-                                    f"Daily free-tier quota used up for {model}. It resets at midnight Pacific time "
-                                    f"(09:00 in Nigeria).") from e
+                                exhausted.append(model)
+                                if self.active_model == model:   # stop preferring a model whose quota is gone
+                                    self.active_model = None
+                                break                            # this model's daily quota is gone: next model
                             time.sleep(15 * (attempt + 1))
                             continue
                         raise
@@ -101,8 +105,13 @@ class GeminiGenerator:
                         time.sleep(3 * (attempt + 1))
                 else:
                     continue
-                if last_err is not None and (getattr(last_err, "code", None) == 404 or "not found" in str(last_err).lower()):
+                if model in exhausted or (last_err is not None and (getattr(last_err, "code", None) == 404
+                                                                    or "not found" in str(last_err).lower())):
                     break
+        if exhausted:
+            raise DailyQuotaExceeded(
+                f"Daily free-tier quota used up for {', '.join(exhausted)}. It resets at midnight Pacific time "
+                f"(09:00 in Nigeria).")
         raise RuntimeError(f"Gemini request failed: {last_err}")
 
 

@@ -40,7 +40,7 @@ SIM_THRESHOLD = _env("SIM_THRESHOLD", 0.40, float)  # tau (minimum cosine simila
 # Section 3.5.3 / 3.6.1 – generation
 GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY") or os.environ.get("GOOGLE_API_KEY")
 GEMINI_MODELS = [m.strip() for m in _env(
-    "GEMINI_MODEL", "gemini-flash-latest,gemini-3.5-flash,gemini-2.5-flash").split(",") if m.strip()]
+    "GEMINI_MODEL", "gemini-flash-latest,gemini-3.5-flash,gemini-2.5-flash,gemini-flash-lite-latest").split(",") if m.strip()]
 JUDGE_MODELS = [m.strip() for m in _env(
     "JUDGE_MODEL", "gemini-flash-lite-latest,gemini-2.5-flash-lite,gemini-flash-latest").split(",") if m.strip()]
 TEMPERATURE = _env("TEMPERATURE", 0.1, float)
