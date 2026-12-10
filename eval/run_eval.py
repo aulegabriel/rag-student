@@ -54,26 +54,22 @@ def judge(gen, q, resp):
             "claims_supported": int(data.get("claims_supported", 0)), "judge_reason": data.get("reason", raw[:200])}
 
 
-def main():
-    ap = argparse.ArgumentParser()
-    ap.add_argument("--repeats", type=int, default=1)
-    ap.add_argument("--sleep", type=float, default=4.0, help="pause between API calls (free-tier rate limits)")
-    ap.add_argument("--limit", type=int, default=0)
-    a = ap.parse_args()
-
+def run(repeats=1, sleep=4.0, limit=0, progress=None, extra_out=None):
+    """Run the benchmark. progress(i, n, row) is called after each question. Returns the results dict."""
     bench = json.load(open(os.path.join(HERE, "benchmark.json")))
-    if a.limit:
-        bench = bench[:a.limit]
+    if limit:
+        bench = bench[:limit]
     gen = get_generator()
     os.makedirs(RESULTS, exist_ok=True)
     rows = []
     for i, q in enumerate(bench, 1):
         lat = []
         resp = None
-        for _ in range(a.repeats):
+        for _ in range(repeats):
             resp = answer(q["question"], generator=gen)
             lat.append((resp.t_retrieval, resp.t_generation, resp.t_total))
-            time.sleep(a.sleep)
+            if resp.t_generation > 0:
+                time.sleep(sleep)
         row = {"id": q["id"], "type": q["type"], "question": q["question"], "answer": resp.answer,
                "abstained": resp.abstained, "sources": "; ".join(f"{s['document']} p.{s['page']}" for s in resp.sources),
                "t_retrieval": statistics.mean(x[0] for x in lat), "t_generation": statistics.mean(x[1] for x in lat),
@@ -86,10 +82,12 @@ def main():
                         "judge_reason": "system abstained on an answerable question"})
         else:
             j = judge(gen, q, resp)
-            time.sleep(a.sleep)
+            time.sleep(sleep)
             row.update(j)
             row["grounding"] = j["claims_supported"] / j["claims_total"] if j["claims_total"] else None
         rows.append(row)
+        if progress:
+            progress(i, len(bench), row)
         print(f"[{i}/{len(bench)}] {q['id']:<6} acc={row['accuracy']} ground={row['grounding']} "
               f"abst={row['abstained']} t={row['t_total']:.2f}s")
 
@@ -112,19 +110,32 @@ def main():
         "latency_total_p95": float(np.percentile([r["t_total"] for r in gen_rows], 95)) if gen_rows else 0,
         "latency_abstain_mean": statistics.mean(r["t_total"] for r in rows if r["t_generation"] == 0)
         if any(r["t_generation"] == 0 for r in rows) else 0,
-        "repeats": a.repeats,
+        "repeats": repeats,
         "settings": {"chunk_size": config.CHUNK_SIZE, "overlap": config.CHUNK_OVERLAP, "top_k": config.TOP_K,
                      "threshold": config.SIM_THRESHOLD, "temperature": config.TEMPERATURE},
     }
     out = {"summary": summary, "per_question": rows}
-    with open(os.path.join(RESULTS, "generation_results.json"), "w") as fh:
-        json.dump(out, fh, indent=2)
+    paths = [os.path.join(RESULTS, "generation_results.json")] + list(extra_out or [])
+    for pth in paths:
+        os.makedirs(os.path.dirname(pth), exist_ok=True)
+        with open(pth, "w") as fh:
+            json.dump(out, fh, indent=2)
     with open(os.path.join(RESULTS, "generation_results.csv"), "w", newline="") as fh:
         w = csv.DictWriter(fh, fieldnames=list(rows[0].keys()))
         w.writeheader()
         w.writerows(rows)
     print(json.dumps(summary, indent=2))
     print("Saved eval/results/generation_results.json and .csv")
+    return out
+
+
+def main():
+    ap = argparse.ArgumentParser()
+    ap.add_argument("--repeats", type=int, default=1)
+    ap.add_argument("--sleep", type=float, default=4.0, help="pause between API calls (free-tier rate limits)")
+    ap.add_argument("--limit", type=int, default=0)
+    a = ap.parse_args()
+    run(a.repeats, a.sleep, a.limit)
 
 
 if __name__ == "__main__":

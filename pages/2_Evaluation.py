@@ -54,4 +54,30 @@ if os.path.exists(gpath):
                                                   "t_generation", "t_total"]], hide_index=True, use_container_width=True)
     st.download_button("Download full results (JSON)", json.dumps(g, indent=2), "generation_results.json")
 else:
-    st.info("Generation results appear here after running `python -m eval.run_eval` with a GEMINI_API_KEY set.")
+    st.info("No generation results yet. Run the benchmark below (needs GEMINI_API_KEY), or run "
+            "`python -m eval.run_eval` on your computer.")
+
+st.header("3. Run the full benchmark")
+st.caption("Runs all 55 questions through the live system and grades each answer. It takes about 10–15 minutes "
+           "because it pauses between requests to respect Gemini's free-tier limits. Keep this tab open.")
+if not config.GEMINI_API_KEY:
+    st.warning("GEMINI_API_KEY is not set, so the benchmark cannot run here.")
+else:
+    pw = st.text_input("Administrator password", type="password", key="bench_pw")
+    if st.button("Run benchmark", type="primary"):
+        if pw != config.ADMIN_PASSWORD:
+            st.error("Incorrect password.")
+        else:
+            from eval.run_eval import run
+            bar = st.progress(0.0, text="Starting…")
+            log = st.empty()
+
+            def progress(i, n, row):
+                bar.progress(i / n, text=f"Question {i} of {n}: {row['id']}")
+                log.write(f"{row['id']}: accuracy {row['accuracy']}, grounding {row['grounding']}, "
+                          f"abstained {row['abstained']}, {row['t_total']:.2f} s")
+
+            with st.spinner("Running benchmark…"):
+                run(progress=progress, extra_out=[os.path.join(config.ROOT, "static", "generation_results.json")])
+            st.success("Benchmark finished.")
+            st.rerun()
