@@ -42,7 +42,7 @@ GEMINI_API_KEY = os.environ.get("GEMINI_API_KEY") or os.environ.get("GOOGLE_API_
 GEMINI_MODELS = [m.strip() for m in _env(
     "GEMINI_MODEL", "gemini-flash-latest,gemini-3.5-flash,gemini-2.5-flash").split(",") if m.strip()]
 TEMPERATURE = _env("TEMPERATURE", 0.1, float)
-MAX_OUTPUT_TOKENS = _env("MAX_OUTPUT_TOKENS", 1024, int)
+MAX_OUTPUT_TOKENS = _env("MAX_OUTPUT_TOKENS", 2048, int)
 
 ABSTAIN_MESSAGE = "The available course documents do not contain relevant information to answer this question."
 INSUFFICIENT_PHRASE = "The provided course materials do not contain sufficient information to answer this question."

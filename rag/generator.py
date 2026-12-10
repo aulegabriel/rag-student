@@ -43,34 +43,58 @@ class GeminiGenerator:
         self.client = genai.Client(api_key=key)
         self.models = models or config.GEMINI_MODELS
         self.active_model = None
+        self.thinking_mode = None
+
+    def _config(self, temperature, max_tokens, thinking):
+        from google.genai import types
+        kw = dict(system_instruction=SYSTEM_INSTRUCTIONS,
+                  temperature=config.TEMPERATURE if temperature is None else temperature,
+                  max_output_tokens=max_tokens)
+        if thinking == "off":
+            kw["thinking_config"] = types.ThinkingConfig(thinking_budget=0)
+        elif thinking == "low":
+            kw["thinking_config"] = types.ThinkingConfig(thinking_level="low")
+        return types.GenerateContentConfig(**kw)
 
     def generate(self, prompt, temperature=None, retries=3):
-        from google.genai import types, errors
-        cfg = types.GenerateContentConfig(
-            system_instruction=SYSTEM_INSTRUCTIONS,
-            temperature=config.TEMPERATURE if temperature is None else temperature,
-            max_output_tokens=config.MAX_OUTPUT_TOKENS,
-        )
+        """Call Gemini. Thinking is switched off (or set low) where the model allows it, because thinking tokens
+        count against the output limit and can leave the visible answer empty."""
+        from google.genai import errors
         candidates = [self.active_model] if self.active_model else list(self.models)
+        thinking_modes = [self.thinking_mode] if getattr(self, "thinking_mode", None) else ["off", "low", "default"]
         last_err = None
         for model in candidates:
-            for attempt in range(retries):
-                try:
-                    resp = self.client.models.generate_content(model=model, contents=prompt, config=cfg)
-                    self.active_model = model
-                    return (resp.text or "").strip()
-                except errors.ClientError as e:
-                    last_err = e
-                    code = getattr(e, "code", None)
-                    if code == 404 or "not found" in str(e).lower():
-                        break                      # model name not available: try the next one
-                    if code == 429:                # free-tier rate limit: wait and retry
-                        time.sleep(15 * (attempt + 1))
-                        continue
-                    raise
-                except errors.ServerError as e:
-                    last_err = e
-                    time.sleep(3 * (attempt + 1))
+            for mode in thinking_modes:
+                for attempt in range(retries):
+                    try:
+                        cfg = self._config(temperature, config.MAX_OUTPUT_TOKENS, None if mode == "default" else mode)
+                        resp = self.client.models.generate_content(model=model, contents=prompt, config=cfg)
+                        text = (resp.text or "").strip()
+                        if not text:            # output cut off by thinking: retry once with a larger budget
+                            cfg = self._config(temperature, 8192, None if mode == "default" else mode)
+                            resp = self.client.models.generate_content(model=model, contents=prompt, config=cfg)
+                            text = (resp.text or "").strip()
+                        self.active_model, self.thinking_mode = model, mode
+                        return text
+                    except errors.ClientError as e:
+                        last_err = e
+                        code = getattr(e, "code", None)
+                        msg = str(e).lower()
+                        if code == 404 or "not found" in msg:
+                            break                                   # model unavailable: next model
+                        if code == 400 and ("thinking" in msg or "budget" in msg or "level" in msg):
+                            break                                   # thinking setting unsupported: next mode
+                        if code == 429:
+                            time.sleep(15 * (attempt + 1))
+                            continue
+                        raise
+                    except errors.ServerError as e:
+                        last_err = e
+                        time.sleep(3 * (attempt + 1))
+                else:
+                    continue
+                if last_err is not None and (getattr(last_err, "code", None) == 404 or "not found" in str(last_err).lower()):
+                    break
         raise RuntimeError(f"Gemini request failed: {last_err}")
 
 

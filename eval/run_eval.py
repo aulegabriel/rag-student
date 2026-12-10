@@ -47,10 +47,19 @@ def judge(gen, q, resp):
                            for p in resp.passages) or "(none)"
     prompt = JUDGE_PROMPT.format(question=q["question"], reference=q["reference_answer"], passages=passages,
                                  answer=resp.answer)
-    raw = gen.generate(prompt, temperature=0.0)
-    m = re.search(r"\{.*\}", raw, re.S)
-    data = json.loads(m.group(0)) if m else {}
-    return {"accuracy": float(data.get("accuracy", 0)), "claims_total": int(data.get("claims_total", 0)),
+    data, raw = {}, ""
+    for _ in range(2):                       # retry once if the judge reply is empty or not JSON
+        raw = gen.generate(prompt, temperature=0.0)
+        m = re.search(r"\{.*\}", raw, re.S)
+        try:
+            data = json.loads(m.group(0)) if m else {}
+        except json.JSONDecodeError:
+            data = {}
+        if "accuracy" in data:
+            break
+    if "accuracy" not in data:
+        return {"accuracy": None, "claims_total": 0, "claims_supported": 0, "judge_reason": "JUDGE_FAILED: " + raw[:200]}
+    return {"accuracy": float(data["accuracy"]), "claims_total": int(data.get("claims_total", 0)),
             "claims_supported": int(data.get("claims_supported", 0)), "judge_reason": data.get("reason", raw[:200])}
 
 
@@ -97,9 +106,12 @@ def run(repeats=1, sleep=4.0, limit=0, progress=None, extra_out=None):
     gen_rows = [r for r in rows if r["t_generation"] > 0]
     summary = {
         "n": len(rows), "model": next((r["model"] for r in rows if r["model"]), ""),
-        "answer_accuracy": float(np.mean([r["accuracy"] for r in ans])) if ans else None,
-        "accuracy_by_type": {t: float(np.mean([r["accuracy"] for r in ans if r["type"] == t]))
-                             for t in ["factual", "conceptual", "synthesis"] if any(r["type"] == t for r in ans)},
+        "answer_accuracy": float(np.mean([r["accuracy"] for r in ans if r["accuracy"] is not None])) if ans else None,
+        "accuracy_by_type": {t: float(np.mean([r["accuracy"] for r in ans if r["type"] == t and r["accuracy"] is not None]))
+                             for t in ["factual", "conceptual", "synthesis"]
+                             if any(r["type"] == t and r["accuracy"] is not None for r in ans)},
+        "judge_failures": sum(1 for r in ans if r["accuracy"] is None),
+        "thinking_mode": getattr(gen, "thinking_mode", None),
         "grounding": (sum(r["claims_supported"] for r in grounded) / max(1, sum(r["claims_total"] for r in grounded))),
         "abstention_accuracy": float(np.mean([r["abstained"] for r in oos])) if oos else None,
         "false_abstentions": sum(1 for r in ans if r["abstained"]),
